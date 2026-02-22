@@ -1,0 +1,393 @@
+-- ╔═══════════════════════════════════╗
+--   EXO HUB | Teleport
+--   Delta Ready
+-- ╚═══════════════════════════════════╝
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local rootPart = character:WaitForChild("HumanoidRootPart")
+
+local savedPoint = nil
+local savedCFrame = nil
+
+-- ╔══════════════════╗
+--   GUI
+-- ╚══════════════════╝
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "ExoTeleportGui"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = player.PlayerGui
+
+local Hub = Instance.new("Frame")
+Hub.Size = UDim2.new(0, 200, 0, 220)
+Hub.Position = UDim2.new(1, -220, 0.5, -110)
+Hub.BackgroundColor3 = Color3.fromRGB(6, 6, 14)
+Hub.BorderSizePixel = 0
+Hub.Parent = ScreenGui
+Instance.new("UICorner", Hub).CornerRadius = UDim.new(0, 14)
+
+local HubStroke = Instance.new("UIStroke")
+HubStroke.Color = Color3.fromRGB(0, 220, 255)
+HubStroke.Thickness = 1.5
+HubStroke.Transparency = 0.4
+HubStroke.Parent = Hub
+
+local HubGrad = Instance.new("UIGradient")
+HubGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(4, 16, 22)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 6, 14)),
+})
+HubGrad.Rotation = 120
+HubGrad.Parent = Hub
+
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, 0, 0, 3)
+TopBar.BackgroundColor3 = Color3.fromRGB(0, 220, 255)
+TopBar.BorderSizePixel = 0
+TopBar.Parent = Hub
+
+local TopBarGrad = Instance.new("UIGradient")
+TopBarGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 180, 255)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 255, 220)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 140, 255)),
+})
+TopBarGrad.Parent = TopBar
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -36, 0, 36)
+Title.Position = UDim2.new(0, 12, 0, 4)
+Title.BackgroundTransparency = 1
+Title.Text = "✦ EXO HUB"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 16
+Title.Font = Enum.Font.GothamBold
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Hub
+
+local Sub = Instance.new("TextLabel")
+Sub.Size = UDim2.new(1, -12, 0, 14)
+Sub.Position = UDim2.new(0, 12, 0, 36)
+Sub.BackgroundTransparency = 1
+Sub.Text = "TELEPORT"
+Sub.TextColor3 = Color3.fromRGB(0, 220, 255)
+Sub.TextSize = 9
+Sub.Font = Enum.Font.GothamMedium
+Sub.TextXAlignment = Enum.TextXAlignment.Left
+Sub.Parent = Hub
+
+local Div = Instance.new("Frame")
+Div.Size = UDim2.new(1, -24, 0, 1)
+Div.Position = UDim2.new(0, 12, 0, 58)
+Div.BackgroundColor3 = Color3.fromRGB(0, 220, 255)
+Div.BackgroundTransparency = 0.75
+Div.BorderSizePixel = 0
+Div.Parent = Hub
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 24, 0, 24)
+CloseBtn.Position = UDim2.new(1, -32, 0, 8)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 80)
+CloseBtn.BackgroundTransparency = 0.5
+CloseBtn.Text = "✕"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.TextSize = 11
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.BorderSizePixel = 0
+CloseBtn.Parent = Hub
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 6)
+
+-- Status box
+local StatusBox = Instance.new("Frame")
+StatusBox.Size = UDim2.new(1, -24, 0, 36)
+StatusBox.Position = UDim2.new(0, 12, 0, 68)
+StatusBox.BackgroundColor3 = Color3.fromRGB(0, 220, 255)
+StatusBox.BackgroundTransparency = 0.92
+StatusBox.BorderSizePixel = 0
+StatusBox.Parent = Hub
+Instance.new("UICorner", StatusBox).CornerRadius = UDim.new(0, 8)
+
+local StatusStroke = Instance.new("UIStroke")
+StatusStroke.Color = Color3.fromRGB(0, 220, 255)
+StatusStroke.Thickness = 1
+StatusStroke.Transparency = 0.6
+StatusStroke.Parent = StatusBox
+
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Size = UDim2.new(1, -10, 1, 0)
+StatusLabel.Position = UDim2.new(0, 10, 0, 0)
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Text = "⚠ No point set yet"
+StatusLabel.TextColor3 = Color3.fromRGB(150, 150, 180)
+StatusLabel.TextSize = 11
+StatusLabel.Font = Enum.Font.GothamMedium
+StatusLabel.TextXAlignment = Enum.TextXAlignment.Left
+StatusLabel.Parent = StatusBox
+
+-- Set Point Button
+local SetBtn = Instance.new("TextButton")
+SetBtn.Size = UDim2.new(1, -24, 0, 44)
+SetBtn.Position = UDim2.new(0, 12, 0, 116)
+SetBtn.BackgroundColor3 = Color3.fromRGB(0, 160, 200)
+SetBtn.BorderSizePixel = 0
+SetBtn.Text = ""
+SetBtn.AutoButtonColor = false
+SetBtn.Parent = Hub
+Instance.new("UICorner", SetBtn).CornerRadius = UDim.new(0, 10)
+
+local SetBtnGrad = Instance.new("UIGradient")
+SetBtnGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 180, 255)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 120, 200)),
+})
+SetBtnGrad.Rotation = 90
+SetBtnGrad.Parent = SetBtn
+
+local SetBtnLabel = Instance.new("TextLabel")
+SetBtnLabel.Size = UDim2.new(1, 0, 1, 0)
+SetBtnLabel.BackgroundTransparency = 1
+SetBtnLabel.Text = "📍  Set Point"
+SetBtnLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+SetBtnLabel.TextSize = 13
+SetBtnLabel.Font = Enum.Font.GothamBold
+SetBtnLabel.Parent = SetBtn
+
+-- TP Button
+local TpBtn = Instance.new("TextButton")
+TpBtn.Size = UDim2.new(1, -24, 0, 44)
+TpBtn.Position = UDim2.new(0, 12, 0, 168)
+TpBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 40)
+TpBtn.BorderSizePixel = 0
+TpBtn.Text = ""
+TpBtn.AutoButtonColor = false
+TpBtn.Parent = Hub
+Instance.new("UICorner", TpBtn).CornerRadius = UDim.new(0, 10)
+
+local TpBtnStroke = Instance.new("UIStroke")
+TpBtnStroke.Color = Color3.fromRGB(0, 220, 255)
+TpBtnStroke.Thickness = 1
+TpBtnStroke.Transparency = 0.5
+TpBtnStroke.Parent = TpBtn
+
+local TpBtnLabel = Instance.new("TextLabel")
+TpBtnLabel.Size = UDim2.new(1, 0, 1, 0)
+TpBtnLabel.BackgroundTransparency = 1
+TpBtnLabel.Text = "🌀  TP to Point"
+TpBtnLabel.TextColor3 = Color3.fromRGB(100, 180, 220)
+TpBtnLabel.TextSize = 13
+TpBtnLabel.Font = Enum.Font.GothamBold
+TpBtnLabel.Parent = TpBtn
+
+-- Reopen
+local ReopenBtn = Instance.new("TextButton")
+ReopenBtn.Size = UDim2.new(0, 38, 0, 38)
+ReopenBtn.Position = UDim2.new(1, -56, 0.5, -19)
+ReopenBtn.BackgroundColor3 = Color3.fromRGB(6, 6, 14)
+ReopenBtn.Text = "✦"
+ReopenBtn.TextColor3 = Color3.fromRGB(0, 220, 255)
+ReopenBtn.TextSize = 18
+ReopenBtn.Font = Enum.Font.GothamBold
+ReopenBtn.BorderSizePixel = 0
+ReopenBtn.Visible = false
+ReopenBtn.Parent = ScreenGui
+Instance.new("UICorner", ReopenBtn).CornerRadius = UDim.new(0, 10)
+
+local ReopenStroke = Instance.new("UIStroke")
+ReopenStroke.Color = Color3.fromRGB(0, 220, 255)
+ReopenStroke.Thickness = 1.5
+ReopenStroke.Parent = ReopenBtn
+
+-- ╔══════════════════╗
+--   DRAGGING
+-- ╚══════════════════╝
+
+local function makeDraggable(frame)
+    local dragging, dragStart, startPos = false, nil, nil
+    frame.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            dragging = true; dragStart = i.Position; startPos = frame.Position
+        end
+    end)
+    frame.InputEnded:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(i)
+        if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+            local d = i.Position - dragStart
+            frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+        end
+    end)
+end
+
+makeDraggable(Hub)
+makeDraggable(ReopenBtn)
+
+CloseBtn.MouseButton1Click:Connect(function()
+    Hub.Visible = false
+    ReopenBtn.Visible = true
+end)
+
+ReopenBtn.MouseButton1Click:Connect(function()
+    Hub.Visible = true
+    ReopenBtn.Visible = false
+end)
+
+-- ╔══════════════════╗
+--   BUTTON HOVERS
+-- ╚══════════════════╝
+
+SetBtn.MouseEnter:Connect(function()
+    TweenService:Create(SetBtn, TweenInfo.new(0.15), {
+        Size = UDim2.new(1, -20, 0, 46),
+        Position = UDim2.new(0, 10, 0, 115),
+    }):Play()
+end)
+SetBtn.MouseLeave:Connect(function()
+    TweenService:Create(SetBtn, TweenInfo.new(0.15), {
+        Size = UDim2.new(1, -24, 0, 44),
+        Position = UDim2.new(0, 12, 0, 116),
+    }):Play()
+end)
+
+TpBtn.MouseEnter:Connect(function()
+    if savedCFrame then
+        TweenService:Create(TpBtn, TweenInfo.new(0.15), {
+            BackgroundColor3 = Color3.fromRGB(0, 160, 200),
+            Size = UDim2.new(1, -20, 0, 46),
+            Position = UDim2.new(0, 10, 0, 167),
+        }):Play()
+        TweenService:Create(TpBtnLabel, TweenInfo.new(0.15), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+    end
+end)
+TpBtn.MouseLeave:Connect(function()
+    TweenService:Create(TpBtn, TweenInfo.new(0.15), {
+        BackgroundColor3 = Color3.fromRGB(20, 20, 40),
+        Size = UDim2.new(1, -24, 0, 44),
+        Position = UDim2.new(0, 12, 0, 168),
+    }):Play()
+    TweenService:Create(TpBtnLabel, TweenInfo.new(0.15), {TextColor3 = Color3.fromRGB(100, 180, 220)}):Play()
+end)
+
+-- ╔══════════════════╗
+--   TELEPORT LOGIC
+-- ╚══════════════════╝
+
+-- Set Point
+SetBtn.MouseButton1Click:Connect(function()
+    local char = player.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    savedCFrame = root.CFrame
+
+    -- Flash button green to confirm
+    TweenService:Create(SetBtnGrad, TweenInfo.new(0.1), {}):Play()
+    local orig1 = SetBtnGrad.Color
+    SetBtnGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 220, 100)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 160, 70)),
+    })
+    SetBtnLabel.Text = "✔  Point Saved!"
+    StatusLabel.Text = "● Point set!"
+    StatusLabel.TextColor3 = Color3.fromRGB(0, 220, 100)
+
+    task.delay(1.2, function()
+        SetBtnGrad.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 180, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 120, 200)),
+        })
+        SetBtnLabel.Text = "📍  Set Point"
+    end)
+
+    -- Unlock TP button visually
+    TweenService:Create(TpBtnStroke, TweenInfo.new(0.3), {Transparency = 0.1, Color = Color3.fromRGB(0, 255, 200)}):Play()
+    TweenService:Create(TpBtnLabel, TweenInfo.new(0.3), {TextColor3 = Color3.fromRGB(0, 230, 200)}):Play()
+end)
+
+-- TP to Point
+TpBtn.MouseButton1Click:Connect(function()
+    if not savedCFrame then
+        StatusLabel.Text = "⚠ Set a point first!"
+        StatusLabel.TextColor3 = Color3.fromRGB(255, 100, 80)
+        task.delay(2, function()
+            StatusLabel.Text = "⚠ No point set yet"
+            StatusLabel.TextColor3 = Color3.fromRGB(150, 150, 180)
+        end)
+        return
+    end
+
+    local char = player.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChild("Humanoid")
+    if not root or not hum then return end
+
+    -- Make invincible during teleport so you dont die
+    hum.Health = hum.MaxHealth
+    local oldJumpPower = hum.JumpPower
+    hum.AutoRotate = false
+
+    -- Disable fall damage briefly via state lock
+    local invConn
+    invConn = RunService.Heartbeat:Connect(function()
+        if hum and hum.Parent then
+            hum.Health = hum.MaxHealth
+        end
+    end)
+
+    -- Teleport
+    root.CFrame = savedCFrame
+
+    -- Keep invincible for 1.5s after tp so fall damage cant get you
+    task.delay(1.5, function()
+        if invConn then invConn:Disconnect() end
+        hum.AutoRotate = true
+    end)
+
+    -- Flash confirm
+    TpBtnLabel.Text = "✔  Teleported!"
+    StatusLabel.Text = "● Teleported safely!"
+    StatusLabel.TextColor3 = Color3.fromRGB(0, 220, 255)
+
+    task.delay(1.2, function()
+        TpBtnLabel.Text = "🌀  TP to Point"
+        StatusLabel.Text = "● Point saved — ready"
+        StatusLabel.TextColor3 = Color3.fromRGB(0, 200, 160)
+    end)
+end)
+
+-- ╔══════════════════╗
+--   IDLE ANIMATION
+-- ╚══════════════════╝
+
+local t = 0
+RunService.Heartbeat:Connect(function(dt)
+    t = t + dt
+    local pulse = (math.sin(t * 2) + 1) / 2
+    HubStroke.Transparency = 0.3 + pulse * 0.45
+    TopBarGrad.Rotation = (t * 15) % 360
+end)
+
+-- ╔══════════════════╗
+--   RESPAWN
+-- ╚══════════════════╝
+
+player.CharacterAdded:Connect(function(char)
+    character = char
+    humanoid = char:WaitForChild("Humanoid")
+    rootPart = char:WaitForChild("HumanoidRootPart")
+    -- Keep savedCFrame so point survives respawn
+end)
+
+print("[ExoHub] Teleport Loaded ✓")
